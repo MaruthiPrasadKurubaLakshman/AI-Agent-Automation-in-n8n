@@ -1,0 +1,252 @@
+{
+  "name": "Festival Campaign Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Festival & Seasonal Campaign Creator",
+        "formDescription": "Generate AI-powered restaurant festival campaigns including menu ideas, offers, social media plans, and promotional content.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": " festival_name"
+            },
+            {
+              "fieldLabel": "kitchen_capacity",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "budget",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "customer_segment",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Dine-in"
+                  },
+                  {
+                    "option": "Delivery"
+                  },
+                  {
+                    "option": "Corporate"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e0266cc4-4026-4819-b87b-61731e1b960d",
+      "name": "On form submission",
+      "webhookId": "c9711289-35d4-4dfc-9657-47374dbcf9cf",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"prompt\": \"Create a complete festival marketing campaign for a restaurant.\\n\\nFestival: {{$json.festival_name}}\\nKitchen Capacity: {{$json.kitchen_capacity}}\\nBudget: {{$json.budget}}\\nCustomer Segment: {{$json.customer_segment}}\\n\\nGenerate:\\n1. Festival Theme\\n2. Catchy Tagline\\n3. 5 Menu Suggestions\\n4. Offer Structure\\n5. Decoration Ideas\\n6. 7-Day Social Media Plan\\n7. Corporate Catering Pitch\\n8. Canva Poster Text\"\n}",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "9a5828bc-dba7-46cb-964e-7abc98da53a0",
+      "name": "Edit Fields",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.1-8b-instant\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert Indian restaurant festival marketing strategist.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Data:\\n{{$json}}\\n\\nRules:\\n- Make campaigns festive and emotional\\n- Use Indian cultural references\\n- Promote high-margin menu items strongly\\n- Add urgency and scarcity\\n- Keep captions engaging and modern\\n- Make offers realistic for restaurants\\n- Use persuasive marketing tone\\n\\nGenerate:\\n1. Festival Theme\\n2. Catchy Tagline\\n3. 5 Special Menu Suggestions\\n4. Offer Structure\\n5. Decoration Theme Ideas\\n6. 7-Day Social Media Calendar\\n7. Corporate Catering Pitch\\n8. Canva Poster Headline\\n9. CTA\\n10. 10 Festival Hashtags\\n\\nReturn ONLY valid JSON. No explanation.\"\n    }\n  ],\n  \"temperature\": 0.8\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "d1afe2fd-79c2-4e5f-bfc8-9651e76ae6f6",
+      "name": "HTTP Request",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      festival_name: $(\"On form submission\").first().json.festival_name,\n      output: $json.choices[0].message.content\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "9627e342-1913-421e-b1e4-ace39102a2e1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1vKHuAQByze5uxu4tuCeLdYb7nc8gManJr8E-f4tUJ2Q",
+          "mode": "list",
+          "cachedResultName": "Agent2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vKHuAQByze5uxu4tuCeLdYb7nc8gManJr8E-f4tUJ2Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vKHuAQByze5uxu4tuCeLdYb7nc8gManJr8E-f4tUJ2Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Festival": "={{$node[\"Code in JavaScript\"].json[\"festival_name\"]}}",
+            "Output": "={{$json.output}}",
+            "Date": "={{$now}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Festival",
+              "displayName": "Festival",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Output",
+              "displayName": "Output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        0
+      ],
+      "id": "4c2d45d0-cb1e-4574-b84d-b7bad6f0dbea",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jvaV37tIGFw1lHIx",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b2f461a2-f77d-4a72-bd8d-5003f0ffd374",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "792006ef7a7ebc36fc5abd99bf921da5e1552f75133b4eebce244bda1ddbd0bd"
+  },
+  "id": "kQwwYNQ8InPzX0IU",
+  "tags": []
+}

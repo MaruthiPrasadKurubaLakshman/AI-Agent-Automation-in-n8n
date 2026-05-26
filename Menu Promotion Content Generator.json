@@ -1,0 +1,306 @@
+{
+  "name": "Menu Promotion Content Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6b96bb2e-e0ef-437b-9aa0-d477cd4e05ff",
+      "name": "Schedule Trigger",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"menu\": [\n    { \"name\": \"Chicken Biryani\", \"price\": 250, \"margin\": 40 },\n    { \"name\": \"Paneer Butter Masala\", \"price\": 220, \"margin\": 55 }\n  ],\n  \"bestsellers\": [\"Chicken Biryani\"],\n  \"season\": \"summer\",\n  \"platform\": \"instagram\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "2881fe13-22df-41af-937b-833323700109",
+      "name": "Edit Fields",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\n\n// hero dish (bestseller)\nlet heroDish = input.bestsellers[0];\n\n// highest margin item\nlet highMargin = input.menu.reduce((prev, curr) =>\n  curr.margin > prev.margin ? curr : prev\n);\n\nreturn [{\n  hero_dish: heroDish,\n  high_margin_item: highMargin.name,\n  menu: input.menu,\n  season: input.season,\n  platform: input.platform\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "33e03271-5dfb-4295-a068-4a4bc7637654",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.1-8b-instant\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a restaurant marketing expert.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Data:\\n{{$json}}\\n\\nRules:\\n- Highlight hero dish strongly\\n- Promote high margin item\\n- Add urgency\\n- Keep WhatsApp under 25 words\\n- Use engaging tone\\n\\nGenerate:\\n1. Instagram captions (short, medium, long)\\n2. Story script\\n3. Zomato description\\n4. WhatsApp message\\n5. 10 hashtags\\n\\nReturn ONLY valid JSON. No explanation.\"\n    }\n  ],\n  \"temperature\": 0.7\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "8dd343cd-f3e8-4c3d-aed0-d9b654edad47",
+      "name": "HTTP Request",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.choices[0].message.content;\n\n// 1) Remove ```json ... ``` wrappers if present\nlet cleaned = text\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\n// 2) Extract the first JSON object block (safer)\nlet jsonStart = cleaned.indexOf(\"{\");\nlet jsonEnd = cleaned.lastIndexOf(\"}\");\n\nlet parsed;\n\ntry {\n  if (jsonStart !== -1 && jsonEnd !== -1) {\n    const jsonString = cleaned.slice(jsonStart, jsonEnd + 1);\n    parsed = JSON.parse(jsonString);\n  } else {\n    throw new Error(\"No JSON found\");\n  }\n} catch (e) {\n  parsed = {\n    message: \"Failed to parse JSON\",\n    raw_output: text\n  };\n}\n\n// 3) Return in n8n format\nreturn [\n  {\n    json: parsed\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "0b2bd1c8-60c6-4f0e-a3b5-67f7d5702864",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_Qro5cucJGj61LWLtQag-1xc-_C-Mvwh5XE2HKeYo9I",
+          "mode": "list",
+          "cachedResultName": "Weekly Promotions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_Qro5cucJGj61LWLtQag-1xc-_C-Mvwh5XE2HKeYo9I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_Qro5cucJGj61LWLtQag-1xc-_C-Mvwh5XE2HKeYo9I/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ new Date().toISOString() }}",
+            "Short Caption": "={{$json.captions.short}}",
+            "Medium Caption": "={{$json.captions.medium}}",
+            "Long Caption": "={{$json.captions.long}}",
+            "Story": "={{$json.story.script}}",
+            "Whatsapp": "={{$json.whatsapp}}",
+            "Zomato": "={{$json.zomato}}",
+            "Hashtags": "={{$json.hashtags.join(\", \")}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Short Caption",
+              "displayName": "Short Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Medium Caption",
+              "displayName": "Medium Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Long Caption",
+              "displayName": "Long Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Story",
+              "displayName": "Story",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Whatsapp",
+              "displayName": "Whatsapp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Zomato",
+              "displayName": "Zomato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hashtags",
+              "displayName": "Hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "b0ec2662-74b6-407c-a19b-0116b768747f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jvaV37tIGFw1lHIx",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "39059570-bfe0-4039-bbc6-37b3605cb6ff",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "792006ef7a7ebc36fc5abd99bf921da5e1552f75133b4eebce244bda1ddbd0bd"
+  },
+  "id": "p2cGt1c7x5FiSdvV",
+  "tags": []
+}
